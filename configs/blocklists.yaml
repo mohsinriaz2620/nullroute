@@ -1,0 +1,9 @@
+lists:
+  - name: "StevenBlack Unified Hosts"
+    url: "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
+    format: "hosts"
+    enabled: true
+  - name: "OISD Big (Adblock)"
+    url: "https://big.oisd.nl/"
+    format: "adblock"
+    enabled: false

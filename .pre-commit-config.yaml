@@ -1,0 +1,25 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.7.4
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.13.0
+    hooks:
+      - id: mypy
+        files: ^src/nullroute/
+        additional_dependencies:
+          - pydantic>=2.9.0
+          - types-PyYAML>=6.0.12
+
+  - repo: local
+    hooks:
+      - id: frontend-lint
+        name: Frontend ESLint & TypeScript check
+        entry: bash -c "cd frontend && npm run lint && npx tsc --noEmit"
+        language: system
+        files: ^frontend/src/
+        pass_filenames: false

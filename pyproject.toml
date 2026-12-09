@@ -1,0 +1,81 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nullroute"
+version = "0.1.0"
+description = "NullRoute: Custom RFC 1035 DNS Sinkhole with DoT/DoH, CNAME Uncloaking, and React Admin Dashboard"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "NullRoute Team (NUST SEECS EE-347)" }]
+dependencies = [
+    "fastapi>=0.115.0",
+    "starlette>=0.40.0",
+    "hypercorn>=0.17.3",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.5.0",
+    "pyyaml>=6.0.2",
+    "aiosqlite>=0.20.0",
+    "httpx[http2]>=0.27.2",
+    "argon2-cffi>=23.1.0",
+    "prometheus-client>=0.21.0",
+    "typer>=0.12.5",
+]
+
+[project.optional-dependencies]
+uvloop = [
+    "uvloop>=0.21.0; sys_platform != 'win32'",
+]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=5.0.0",
+    "hypothesis>=6.115.0",
+    "ruff>=0.7.0",
+    "mypy>=1.12.0",
+    "types-PyYAML>=6.0.12",
+    "cryptography>=43.0.0",
+]
+
+[project.scripts]
+nullroute = "nullroute.__main__:main"
+nullroutectl = "nullroute.cli.main:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nullroute"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra -q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests", "benchmarks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
+ignore = ["E501", "ASYNC109"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "typer.Argument",
+    "typer.Option",
+]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_configs = true
+mypy_path = "src"
+packages = ["nullroute"]
+
+[[tool.mypy.overrides]]
+module = ["prometheus_client.*", "argon2.*", "hypercorn.*", "uvloop.*"]
+ignore_missing_imports = true

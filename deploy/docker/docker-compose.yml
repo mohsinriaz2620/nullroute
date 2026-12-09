@@ -1,0 +1,43 @@
+services:
+  nullroute:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    container_name: nullroute
+    restart: unless-stopped
+    ports:
+      - "5353:53/udp"
+      - "5353:53/tcp"
+      - "8853:853/tcp"
+      - "8443:443/tcp"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ../../configs/nullroute.yaml:/app/configs/nullroute.yaml:ro
+      - ../../configs/blocklists.yaml:/app/configs/blocklists.yaml:ro
+      - nullroute_data:/app/data
+
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    container_name: nullroute_prometheus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9091:9090"
+    volumes:
+      - ../../testbed/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: nullroute_grafana
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ../../testbed/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../../testbed/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+volumes:
+  nullroute_data:

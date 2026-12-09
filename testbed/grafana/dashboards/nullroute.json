@@ -1,0 +1,60 @@
+{
+  "uid": "nullroute-overview",
+  "title": "NullRoute Overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "DNS Queries / sec (by Action)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "sum by (action) (rate(nullroute_queries_total[1m]))", "legendFormat": "{{action}}" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Active Blocklist Rules",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "expr": "nullroute_blocklist_domains" }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Cache Hit Rate",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(nullroute_cache_hits_total[5m])) / clamp_min(sum(rate(nullroute_queries_total[5m])), 1)"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Pipeline p95 Latency (s)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(nullroute_dns_query_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p95"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Upstream RTT p95 (s)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, upstream) (rate(nullroute_upstream_rtt_seconds_bucket[1m])))",
+          "legendFormat": "{{upstream}}"
+        }
+      ]
+    }
+  ]
+}

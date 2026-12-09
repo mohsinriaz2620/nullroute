@@ -1,0 +1,13 @@
+{
+  "query": {
+    "qname": "metrics.shop.example",
+    "qtype": "A"
+  },
+  "cname_chain": [
+    "metrics.shop.example",
+    "cdn-alias.partner.net",
+    "tracker.adnetwork.test"
+  ],
+  "blocked_target": "tracker.adnetwork.test",
+  "final_ip": "203.0.113.50"
+}

@@ -1,0 +1,26 @@
+[Unit]
+Description=NullRoute Custom RFC 1035 DNS Sinkhole
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nullroute
+Group=nullroute
+WorkingDirectory=/opt/nullroute
+ExecStart=/opt/nullroute/.venv/bin/python -m nullroute --config /etc/nullroute/nullroute.yaml
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3
+
+# Least-privilege hardening
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/nullroute/data
+
+[Install]
+WantedBy=multi-user.target

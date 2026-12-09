@@ -1,0 +1,42 @@
+listen:
+  udp_tcp: "0.0.0.0:53"
+  dot: "0.0.0.0:853"
+  doh: "0.0.0.0:443"
+
+tls:
+  cert: "data/certs/server.crt"
+  key: "data/certs/server.key"
+
+upstreams:
+  strategy: "failover"            # failover | race
+  timeout_ms: 2500
+  servers:
+    - "tls://1.1.1.1:853"
+    - "https://dns.quad9.net/dns-query"
+    - "udp://127.0.0.1:5335"      # local Unbound
+
+blocking:
+  mode: "null"                    # null | nxdomain | refused | nodata | custom
+  ttl: 300
+  custom_ipv4: "0.0.0.0"
+  custom_ipv6: "::"
+
+cache:
+  max_entries: 100000
+  optimistic: true
+  optimistic_ttl: 30
+
+telemetry:
+  privacy: "anonymized"           # full | anonymized | counters
+  retention_days: 7
+
+storage:
+  db_path: "data/nullroute.db"
+  blocklist_dir: "data/blocklists"
+
+api:
+  listen: "127.0.0.1:8080"
+  metrics: "127.0.0.1:9090"
+
+runtime:
+  use_uvloop: true
