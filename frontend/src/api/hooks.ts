@@ -4,7 +4,10 @@ import type {
   AuthStatusResponse,
   AuthUserResponse,
   BlocklistItem,
+  CategoryItem,
   ClientProfileItem,
+  DeviceItem,
+  DevicePolicy,
   DiagnosticsQueryResponse,
   LogsPageResponse,
   PauseStatusResponse,
@@ -13,6 +16,7 @@ import type {
   StatsSummaryResponse,
   SyncListsResponse,
   TestRuleResponse,
+  ThreatItem,
   TimeseriesPoint,
   TopItem,
 } from "./schema";
@@ -201,7 +205,13 @@ export function useClients() {
 export function useCreateClient() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { name: string; network: string; blocking_mode?: string | null }) =>
+    mutationFn: (payload: {
+      name: string;
+      network: string;
+      blocking_mode?: string | null;
+      extra_lists?: number[];
+      policy?: DevicePolicy;
+    }) =>
       apiFetch<ClientProfileItem>("/api/clients", { method: "POST", body: JSON.stringify(payload) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["clients"] }),
   });
@@ -225,6 +235,49 @@ export function useDeleteClient() {
     mutationFn: (id: number) =>
       apiFetch<{ ok: boolean }>(`/api/clients/${id}`, { method: "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["clients"] }),
+  });
+}
+
+export function useDevices() {
+  return useQuery({
+    queryKey: ["devices"],
+    queryFn: () => apiFetch<DeviceItem[]>("/api/devices"),
+    refetchInterval: 5000,
+  });
+}
+
+export function useCategories() {
+  return useQuery({
+    queryKey: ["categories"],
+    queryFn: () => apiFetch<CategoryItem[]>("/api/categories"),
+  });
+}
+
+export function useSetCategories() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (enabled: string[]) =>
+      apiFetch<{ ok: boolean }>("/api/categories", {
+        method: "PUT",
+        body: JSON.stringify({ enabled }),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["categories"] }),
+  });
+}
+
+export function useThreats() {
+  return useQuery({
+    queryKey: ["threats"],
+    queryFn: () => apiFetch<ThreatItem[]>("/api/threats"),
+    refetchInterval: 5000,
+  });
+}
+
+export function useClearThreats() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch<{ ok: boolean }>("/api/threats", { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["threats"] }),
   });
 }
 

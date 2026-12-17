@@ -18,6 +18,8 @@ from nullroute.config import (
     register_reload_handler,
 )
 from nullroute.filtering import BlocklistLoader, FilterEngine
+from nullroute.filtering.categories import CATEGORIES, category_domains
+from nullroute.gateway import GatewayFirewall
 from nullroute.pipeline import DnsPipeline
 from nullroute.pipeline.resolver import PipelineSettings
 from nullroute.profiles import ProfileMatcher
@@ -29,6 +31,7 @@ from nullroute.storage import (
     RetentionTask,
     RulesRepo,
     SettingsRepo,
+    ThreatsRepo,
     UsersRepo,
     apply_migrations,
 )
@@ -69,6 +72,7 @@ class NullRouteApp:
         self.logs_repo = LogsRepo(self.db)
         self.users_repo = UsersRepo(self.db)
         self.settings_repo = SettingsRepo(self.db)
+        self.threats_repo = ThreatsRepo(self.db)
 
         self.filter_engine = FilterEngine()
         self.blocklist_loader = BlocklistLoader(
@@ -92,8 +96,14 @@ class NullRouteApp:
             ringbuffer=self.ringbuffer,
             stats=self.stats,
             privacy=config.telemetry.privacy,
+            name_for=self.device_name,
         )
-        self.telemetry_writer = TelemetryWriter(self.ringbuffer, self.logs_repo)
+        self.telemetry_writer = TelemetryWriter(
+            self.ringbuffer,
+            self.logs_repo,
+            collector=self.telemetry_collector,
+            threats_repo=self.threats_repo,
+        )
         self.retention_task = RetentionTask(
             self.logs_repo, retention_days=config.telemetry.retention_days
         )
@@ -115,17 +125,64 @@ class NullRouteApp:
             refresher=self.refresher,
         )
 
+        self.gateway = (
+            GatewayFirewall(self.profiles.all) if config.gateway.enabled else None
+        )
+        self._list_sync_task: asyncio.Task[None] | None = None
         self.supervisor: TransportSupervisor | None = None
         self.metrics_server: MetricsServer | None = None
         self.api_server: Any | None = None
+
+    def device_name(self, ip: str) -> str | None:
+        """Name of the device or network profile that covers an address."""
+        try:
+            profile = self.profiles.match(ip)
+        except ValueError:
+            return None
+        return profile.name if profile is not None else None
+
+    async def blocked_categories(self) -> list[str]:
+        saved = (await self.settings_repo.get_all()).get("blocked_categories", [])
+        return [c for c in saved if c in CATEGORIES] if isinstance(saved, list) else []
+
+    async def sync_blocklists(self, *, only_stale: bool = False) -> tuple[int, int]:
+        """Download enabled lists, plus disabled ones assigned to a device."""
+        assigned = {i for p in self.profiles.all() for i in p.extra_lists}
+        max_age = self.config.storage.blocklist_refresh_hours * 3600
+        synced = failed = 0
+        for rec in await self.lists_repo.list_sources():
+            src = rec.to_loader_source()
+            if not (rec.enabled or rec.id in assigned):
+                continue
+            if only_stale and not self.blocklist_loader.is_stale(src, max_age):
+                continue
+            res = await self.blocklist_loader.download_source(src)
+            synced += res.success
+            failed += not res.success
+            await self.lists_repo.update_sync_state(
+                rec.id, etag=res.etag, last_modified=res.last_modified, last_error=res.error
+            )
+        if synced:
+            await self.reload_rules_and_profiles()
+        return synced, failed
+
+    async def _list_sync_loop(self) -> None:
+        while True:
+            try:
+                await self.sync_blocklists(only_stale=True)
+            except Exception:
+                logger.exception("Automatic blocklist sync failed")
+            await asyncio.sleep(900)
 
     async def reload_rules_and_profiles(self) -> None:
         """Rebuild filter snapshot from cached blocklists + DB rules and reload profiles."""
         sources = [s.to_loader_source() for s in await self.lists_repo.list_sources()]
         user_rules = await self.rules_repo.get_user_rules_bundle()
+        user_rules.deny_suffix.extend(category_domains(await self.blocked_categories()))
         counts = await self.blocklist_loader.rebuild_snapshot(sources, user_rules)
         for src_id, cnt in counts.items():
             await self.lists_repo.update_sync_state(src_id, domain_count=cnt)
+        self.cache.clear()  # cached replies were CNAME-checked against the old rules
         BLOCKLIST_DOMAINS.set(self.filter_engine.snapshot.counts.total)
         self.profiles.reload(await self.clients_repo.to_matcher_profiles())
         logger.info(
@@ -244,7 +301,17 @@ class NullRouteApp:
             self.api_server = AdminApiServer(api_host, api_port, self)
             await self.api_server.start()
 
+        if self.gateway is not None:
+            self.gateway.start()
+        if self.config.storage.blocklist_refresh_hours:
+            self._list_sync_task = asyncio.create_task(self._list_sync_loop())
+
     async def stop(self) -> None:
+        if self._list_sync_task is not None:
+            self._list_sync_task.cancel()
+            await asyncio.gather(self._list_sync_task, return_exceptions=True)
+        if self.gateway is not None:
+            await self.gateway.stop()
         if self.api_server is not None:
             await self.api_server.stop()
         if self.metrics_server is not None:

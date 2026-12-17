@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -137,18 +138,24 @@ class BlocklistLoader:
         self.engine = engine
         self.cache_dir.mkdir(parents=True, exist_ok=True)
 
+    def is_stale(self, src: BlocklistSource, max_age_seconds: float) -> bool:
+        """True when a list was never downloaded or its cached copy is too old."""
+        try:
+            age = time.time() - _cache_path(self.cache_dir, src.url).stat().st_mtime
+        except FileNotFoundError:
+            return True
+        return age > max_age_seconds
+
     async def download_source(
         self,
         src: BlocklistSource,
         client: httpx.AsyncClient | None = None,
     ) -> ListSyncResult:
-        if not src.enabled:
-            return ListSyncResult(source_id=src.id, success=True, not_modified=True)
-
         headers: dict[str, str] = {}
-        if src.etag:
+        cached = await asyncio.to_thread(_cache_path(self.cache_dir, src.url).exists)
+        if cached and src.etag:
             headers["If-None-Match"] = src.etag
-        if src.last_modified:
+        if cached and src.last_modified:
             headers["If-Modified-Since"] = src.last_modified
 
         owns_client = client is None
@@ -156,6 +163,7 @@ class BlocklistLoader:
         try:
             resp = await http.get(src.url, headers=headers)
             if resp.status_code == 304:
+                await asyncio.to_thread(_cache_path(self.cache_dir, src.url).touch)
                 return ListSyncResult(
                     source_id=src.id,
                     success=True,

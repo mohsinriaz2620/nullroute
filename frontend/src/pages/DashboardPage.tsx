@@ -181,7 +181,7 @@ export function DashboardPage() {
                 return (
                   <li key={item.name} className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate">{item.name}</span>
+                      <span className="truncate">{item.label ?? item.name}</span>
                       <span className="font-bold text-cyan-500 tabular-nums">
                         {formatNumber(item.count)}
                       </span>

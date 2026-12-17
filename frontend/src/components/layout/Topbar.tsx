@@ -9,6 +9,8 @@ import {
   Network,
   Radar,
   Search,
+  ShieldAlert,
+  ShieldCheck,
   Sliders,
   Sun,
   Terminal,
@@ -20,9 +22,11 @@ import { useTheme } from "@/hooks/useTheme";
 const NAV_ITEMS = [
   { to: "/", label: "Overview", icon: Activity },
   { to: "/logs", label: "Telemetry", icon: Terminal },
+  { to: "/controls", label: "Controls", icon: ShieldCheck },
+  { to: "/clients", label: "Devices", icon: Network },
+  { to: "/threats", label: "Threats", icon: ShieldAlert },
   { to: "/rules", label: "Policies", icon: Sliders },
   { to: "/lists", label: "Feeds", icon: Database },
-  { to: "/clients", label: "Subnets", icon: Network },
   { to: "/diagnostics", label: "Wire Lab", icon: Radar },
   { to: "/settings", label: "System", icon: Cpu },
 ];

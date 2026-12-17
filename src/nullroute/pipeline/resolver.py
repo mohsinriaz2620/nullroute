@@ -30,6 +30,11 @@ from nullroute.upstream import AllUpstreamsFailedError, UpstreamForwarder
 
 logger = logging.getLogger(__name__)
 
+# Answering NXDOMAIN tells Firefox and iCloud Private Relay to use this network's DNS.
+CANARY_DOMAINS = frozenset(
+    {"use-application-dns.net", "mask.icloud.com", "mask-h2.icloud.com"}
+)
+
 
 class TelemetrySink(Protocol):
     def record_decision(self, decision: Decision) -> None: ...
@@ -186,7 +191,14 @@ class DnsPipeline:
         verdict = FilterVerdict(blocked=False)
         t0 = time.perf_counter()
         if not paused:
-            verdict = self.filter_engine.check(qname, extra_list_ids=extra_lists)
+            if qname.rstrip(".").lower() in CANARY_DOMAINS:
+                blocking_mode = BlockingMode.NXDOMAIN
+                verdict = FilterVerdict(blocked=True, stage="canary", matched_rule=qname)
+            else:
+                device_verdict = profile.policy.check(qname) if profile is not None else None
+                verdict = device_verdict or self.filter_engine.check(
+                    qname, extra_list_ids=extra_lists
+                )
         timings["filter"] = (time.perf_counter() - t0) * 1000.0
 
         if verdict.blocked:
@@ -227,12 +239,20 @@ class DnsPipeline:
             entry, is_stale = self.cache.get(cache_key)
             timings["cache"] = (time.perf_counter() - t0) * 1000.0
 
+            if entry is not None and extra_lists and not paused and not verdict.allowlisted:
+                # Cached replies are clean for the global rules only; this device has extra lists.
+                cached_msg = Message.unpack(entry.materialize(header.id))
+                if inspect_cnames(
+                    cached_msg, self.filter_engine, extra_list_ids=extra_lists
+                ).blocked:
+                    entry = None
+
             if entry is not None:
                 if is_stale and self.settings.optimistic_cache:
                     reply_wire = entry.materialize(
                         header.id, optimistic_ttl=self.settings.optimistic_ttl
                     )
-                    self._schedule_refresh(cache_key, wire, allowlisted=verdict.allowlisted, paused=paused)
+                    self._schedule_refresh(cache_key, wire)
                     action = Action.STALE
                     reason = "cache:optimistic_stale"
                 else:
@@ -362,14 +382,7 @@ class DnsPipeline:
 
         # 7. Store permitted reply in cache
         final_wire = up_msg.pack(compress=True)
-        neg_ttl = extract_negative_ttl(up_msg)
-        if neg_ttl is not None:
-            if neg_ttl > 0:
-                self.cache.put(cache_key, final_wire, neg_ttl, negative=True)
-        else:
-            pos_ttl = min_ttl(up_msg, default=0)
-            if pos_ttl > 0:
-                self.cache.put(cache_key, final_wire, pos_ttl, negative=False)
+        self._cache_if_clean(cache_key, up_msg, final_wire)
 
         decision = Decision(
             action=Action.ALLOWED,
@@ -391,30 +404,30 @@ class DnsPipeline:
             self.telemetry.record_decision(decision)
         return decision
 
+    def _cache_if_clean(
+        self, cache_key: tuple[str, int, int], msg: Message, packed: bytes
+    ) -> None:
+        """Cache a reply only if its CNAME chain passes the global rules.
+
+        The cache is shared, so a reply fetched while paused or for an allowlisted device
+        must not be stored where it would skip CNAME inspection for everyone else.
+        """
+        if inspect_cnames(msg, self.filter_engine).blocked:
+            self.cache.delete(cache_key)
+            return
+        neg_ttl = extract_negative_ttl(msg)
+        ttl = neg_ttl if neg_ttl is not None else min_ttl(msg, default=0)
+        if ttl > 0:
+            self.cache.put(cache_key, packed, ttl, negative=neg_ttl is not None)
+
     def _schedule_refresh(
         self,
         cache_key: tuple[str, int, int],
         wire: bytes,
-        *,
-        allowlisted: bool,
-        paused: bool,
     ) -> None:
         async def _refresh() -> None:
             up_resp = await self.forwarder.forward(wire)
             up_msg = Message.unpack(up_resp.wire)
-            if not paused:
-                cname_res = inspect_cnames(up_msg, self.filter_engine, allowlisted=allowlisted)
-                if cname_res.blocked:
-                    self.cache.delete(cache_key)
-                    return
-            packed = up_msg.pack(compress=True)
-            neg_ttl = extract_negative_ttl(up_msg)
-            if neg_ttl is not None:
-                if neg_ttl > 0:
-                    self.cache.put(cache_key, packed, neg_ttl, negative=True)
-            else:
-                pos_ttl = min_ttl(up_msg, default=0)
-                if pos_ttl > 0:
-                    self.cache.put(cache_key, packed, pos_ttl, negative=False)
+            self._cache_if_clean(cache_key, up_msg, up_msg.pack(compress=True))
 
         self.refresher.trigger(cache_key, _refresh)

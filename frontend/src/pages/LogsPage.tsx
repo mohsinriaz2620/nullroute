@@ -69,6 +69,7 @@ export function LogsPage() {
       sortValue: (r) => r.client_ip,
       render: (r) => (
         <span className="font-mono text-[11px]">
+          {r.client_name && <strong>{r.client_name} </strong>}
           {r.client_ip}{" "}
           <span className="text-[10px] uppercase text-[var(--fg-muted)]">[{r.transport}]</span>
         </span>

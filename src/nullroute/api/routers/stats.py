@@ -42,4 +42,7 @@ async def get_top(
     nullroute: NullRouteApp = Depends(get_nullroute_app),
     _session: SessionInfo = Depends(get_current_session),
 ) -> list[TopItem]:
-    return [TopItem(**item) for item in nullroute.stats.top(kind=kind, limit=limit)]
+    return [
+        TopItem(**item, label=nullroute.device_name(item["name"]) if kind == "clients" else None)
+        for item in nullroute.stats.top(kind=kind, limit=limit)
+    ]

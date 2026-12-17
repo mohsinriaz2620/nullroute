@@ -40,7 +40,13 @@ class LiveStats:
         self._recent: deque[dict[str, Any]] = deque(maxlen=50)
         self._subscribers: set[asyncio.Queue[dict[str, Any]]] = set()
 
-    def record(self, event: QueryEvent, *, include_details: bool = True) -> None:
+    def record(
+        self,
+        event: QueryEvent,
+        *,
+        include_details: bool = True,
+        client_name: str | None = None,
+    ) -> None:
         self.total_queries += 1
         self.total_latency_ms += event.latency_ms
 
@@ -73,6 +79,7 @@ class LiveStats:
         payload = {
             "ts": event.ts,
             "client_ip": event.client_ip,
+            "client_name": client_name,
             "transport": event.transport,
             "qname": event.qname if include_details else "<redacted>",
             "qtype": event.qtype,

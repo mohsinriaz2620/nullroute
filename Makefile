@@ -1,10 +1,13 @@
-.PHONY: install run test fuzz bench lint typecheck frontend docker certs
+.PHONY: demo install run test fuzz bench lint typecheck frontend docker certs
 
 PYTHON ?= python
 VENV_PY ?= .venv/bin/python
 
 install:
 	$(PYTHON) -m pip install -e ".[dev]"
+
+demo:
+	$(VENV_PY) -m nullroute --config configs/nullroute.local.yaml
 
 run:
 	$(PYTHON) -m nullroute --config configs/nullroute.dev.yaml

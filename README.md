@@ -2,6 +2,15 @@
 
 Custom RFC 1035 DNS Sinkhole with UDP/TCP/DoT/DoH transports, CNAME uncloaking, SQLite WAL telemetry, Prometheus metrics, `nullroutectl` CLI, and a React + TypeScript administration dashboard (NUST SEECS EE-347 Computer Networks).
 
+## Quick demo (macOS)
+
+```bash
+make demo                  # real DNS port 53, dashboard on http://127.0.0.1:8080
+./scripts/mac_dns.sh on    # Chrome now uses NullRoute; run `off` before stopping it
+```
+
+Full walkthrough, features and Q&A: [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md)
+
 ## Daily Development Commands
 
 ```bash

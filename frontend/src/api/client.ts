@@ -46,8 +46,10 @@ export async function apiFetch<T>(
   if (!res.ok) {
     let msg = `Request failed (${res.status})`;
     try {
-      const payload = (await res.json()) as { detail?: string };
-      if (payload.detail) {
+      const payload = (await res.json()) as { detail?: string | { msg: string }[] };
+      if (Array.isArray(payload.detail)) {
+        msg = payload.detail.map((d) => d.msg.replace(/^Value error, /, "")).join(". ");
+      } else if (payload.detail) {
         msg = payload.detail;
       }
     } catch {

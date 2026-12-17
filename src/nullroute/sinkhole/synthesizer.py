@@ -27,7 +27,7 @@ def synthesize_blocked_reply(
     query: Message,
     *,
     mode: BlockingMode | str = BlockingMode.NULL,
-    ttl: int = 300,
+    ttl: int = 5,
     custom_ipv4: str = "0.0.0.0",
     custom_ipv6: str = "::",
 ) -> Message:

@@ -7,6 +7,7 @@ from nullroute.storage.repo_lists import BlocklistRecord, ListsRepo
 from nullroute.storage.repo_logs import LogsRepo, QueryLogRow
 from nullroute.storage.repo_rules import RuleRecord, RulesRepo
 from nullroute.storage.repo_settings import SettingsRepo
+from nullroute.storage.repo_threats import ThreatsRepo
 from nullroute.storage.repo_users import SessionInfo, UsersRepo
 from nullroute.storage.retention import RetentionTask
 
@@ -23,6 +24,7 @@ __all__ = [
     "RulesRepo",
     "SessionInfo",
     "SettingsRepo",
+    "ThreatsRepo",
     "UsersRepo",
     "apply_migrations",
 ]

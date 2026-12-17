@@ -2,9 +2,32 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
+
+from nullroute.filtering import normalize_domain
+from nullroute.filtering.categories import CATEGORIES
+
+
+def _clean_domain(value: str) -> str:
+    """Accept a domain or a pasted URL and return the bare domain."""
+    host = value.strip().split("://")[-1].split("/")[0].split("?")[0].split(":")[0]
+    norm = normalize_domain(host.removeprefix("www."))
+    if norm is None or "." not in norm:
+        raise ValueError(f"Not a valid domain: {value}")
+    return norm
+
+
+def _known_category(value: str) -> str:
+    if value not in CATEGORIES:
+        raise ValueError(f"Unknown category: {value}")
+    return value
+
+
+DomainStr = Annotated[str, Field(max_length=512), AfterValidator(_clean_domain)]
+CategoryId = Annotated[str, AfterValidator(_known_category)]
+TimeStr = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
 
 
 class LoginRequest(BaseModel):
@@ -60,12 +83,14 @@ class TimeseriesPoint(BaseModel):
 class TopItem(BaseModel):
     name: str
     count: int
+    label: str | None = None
 
 
 class QueryLogItem(BaseModel):
     id: int
     ts: float
     client_ip: str
+    client_name: str | None = None
     transport: str
     qname: str
     qtype: int
@@ -144,6 +169,53 @@ class SyncListsResponse(BaseModel):
     total_rules: int
 
 
+class ScheduleModel(BaseModel):
+    days: list[Annotated[int, Field(ge=0, le=6)]] = Field(min_length=1, max_length=7)
+    start: TimeStr
+    end: TimeStr
+    action: Literal["block_all", "rules"] = "block_all"
+
+
+class DevicePolicyModel(BaseModel):
+    block_domains: list[DomainStr] = Field(default_factory=list, max_length=500)
+    allow_domains: list[DomainStr] = Field(default_factory=list, max_length=500)
+    categories: list[CategoryId] = Field(default_factory=list)
+    allow_only: bool = False
+    block_all: bool = False
+    schedule: ScheduleModel | None = None
+
+
+class DeviceItem(BaseModel):
+    ip: str
+    name: str | None = None
+    first_seen: float
+    last_seen: float
+    queries: int
+    blocked: int
+
+
+class CategoryItem(BaseModel):
+    id: str
+    label: str
+    domains: list[str]
+    enabled: bool
+
+
+class UpdateCategoriesRequest(BaseModel):
+    enabled: list[CategoryId]
+
+
+class ThreatItem(BaseModel):
+    id: int
+    ts: float
+    client_ip: str
+    client_name: str | None = None
+    kind: str
+    severity: Literal["high", "medium", "low"]
+    domain: str
+    detail: str
+
+
 class ClientProfileItem(BaseModel):
     id: int
     name: str
@@ -151,6 +223,8 @@ class ClientProfileItem(BaseModel):
     blocking_mode: str | None = None
     extra_lists: list[int] = Field(default_factory=list)
     paused_until: float | None = None
+    policy: DevicePolicyModel = Field(default_factory=DevicePolicyModel)
+    internet_off: bool = False
 
 
 class CreateClientProfileRequest(BaseModel):
@@ -158,6 +232,7 @@ class CreateClientProfileRequest(BaseModel):
     network: str = Field(min_length=1, max_length=64)
     blocking_mode: Literal["null", "nxdomain", "refused", "nodata", "custom"] | None = None
     extra_lists: list[int] = Field(default_factory=list)
+    policy: DevicePolicyModel = Field(default_factory=DevicePolicyModel)
 
 
 class UpdateClientProfileRequest(BaseModel):
@@ -166,6 +241,7 @@ class UpdateClientProfileRequest(BaseModel):
     blocking_mode: Literal["null", "nxdomain", "refused", "nodata", "custom"] | None = None
     clear_blocking_mode: bool = False
     extra_lists: list[int] | None = None
+    policy: DevicePolicyModel | None = None
     pause_minutes: int | None = Field(default=None, ge=1, le=1440)
     clear_pause: bool = False
 
