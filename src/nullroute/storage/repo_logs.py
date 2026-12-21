@@ -123,7 +123,20 @@ class LogsRepo:
         ]
         return items, total
 
+    async def seen_devices(self) -> list[dict[str, Any]]:
+        """Every client address in the retained log with first/last seen and counts."""
+        cur = await self.db.conn.execute(
+            """
+            SELECT client_ip AS ip, MIN(ts) AS first_seen, MAX(ts) AS last_seen,
+                   COUNT(*) AS queries,
+                   SUM(action IN ('BLOCKED', 'BLOCKED_CNAME')) AS blocked
+            FROM query_log GROUP BY client_ip ORDER BY last_seen DESC LIMIT 500
+            """
+        )
+        return [dict(r) for r in await cur.fetchall()]
+
     async def delete_older_than(self, cutoff_ts: float) -> int:
+        await self.db.conn.execute("DELETE FROM threat_events WHERE ts < ?", (cutoff_ts,))
         cur = await self.db.conn.execute(
             "DELETE FROM query_log WHERE ts < ?", (cutoff_ts,)
         )

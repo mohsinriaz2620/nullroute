@@ -298,6 +298,59 @@ export interface paths {
         patch: operations["update_client_api_clients__profile_id__patch"];
         trace?: never;
     };
+    "/api/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Devices */
+        get: operations["list_devices_api_devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Categories */
+        get: operations["list_categories_api_categories_get"];
+        /** Update Categories */
+        put: operations["update_categories_api_categories_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Threats */
+        get: operations["list_threats_api_threats_get"];
+        put?: never;
+        post?: never;
+        /** Clear Threats */
+        delete: operations["clear_threats_api_threats_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -446,6 +499,17 @@ export interface components {
             /** Last Error */
             last_error?: string | null;
         };
+        /** CategoryItem */
+        CategoryItem: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Domains */
+            domains: string[];
+            /** Enabled */
+            enabled: boolean;
+        };
         /** ClientProfileItem */
         ClientProfileItem: {
             /** Id */
@@ -460,6 +524,12 @@ export interface components {
             extra_lists?: number[];
             /** Paused Until */
             paused_until?: number | null;
+            policy?: components["schemas"]["DevicePolicyModel"];
+            /**
+             * Internet Off
+             * @default false
+             */
+            internet_off: boolean;
         };
         /** CreateBlocklistRequest */
         CreateBlocklistRequest: {
@@ -489,6 +559,7 @@ export interface components {
             blocking_mode?: ("null" | "nxdomain" | "refused" | "nodata" | "custom") | null;
             /** Extra Lists */
             extra_lists?: number[];
+            policy?: components["schemas"]["DevicePolicyModel"];
         };
         /** CreateRuleRequest */
         CreateRuleRequest: {
@@ -510,6 +581,41 @@ export interface components {
              * @default
              */
             comment: string;
+        };
+        /** DeviceItem */
+        DeviceItem: {
+            /** Ip */
+            ip: string;
+            /** Name */
+            name?: string | null;
+            /** First Seen */
+            first_seen: number;
+            /** Last Seen */
+            last_seen: number;
+            /** Queries */
+            queries: number;
+            /** Blocked */
+            blocked: number;
+        };
+        /** DevicePolicyModel */
+        DevicePolicyModel: {
+            /** Block Domains */
+            block_domains?: string[];
+            /** Allow Domains */
+            allow_domains?: string[];
+            /** Categories */
+            categories?: string[];
+            /**
+             * Allow Only
+             * @default false
+             */
+            allow_only: boolean;
+            /**
+             * Block All
+             * @default false
+             */
+            block_all: boolean;
+            schedule?: components["schemas"]["ScheduleModel"] | null;
         };
         /** DiagnosticsQueryRequest */
         DiagnosticsQueryRequest: {
@@ -645,6 +751,8 @@ export interface components {
             ts: number;
             /** Client Ip */
             client_ip: string;
+            /** Client Name */
+            client_name?: string | null;
             /** Transport */
             transport: string;
             /** Qname */
@@ -696,6 +804,21 @@ export interface components {
             enabled: boolean;
             /** Created At */
             created_at: number;
+        };
+        /** ScheduleModel */
+        ScheduleModel: {
+            /** Days */
+            days: number[];
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /**
+             * Action
+             * @default block_all
+             * @enum {string}
+             */
+            action: "block_all" | "rules";
         };
         /** SettingsResponse */
         SettingsResponse: {
@@ -787,6 +910,28 @@ export interface components {
             /** Matched Rule */
             matched_rule?: string | null;
         };
+        /** ThreatItem */
+        ThreatItem: {
+            /** Id */
+            id: number;
+            /** Ts */
+            ts: number;
+            /** Client Ip */
+            client_ip: string;
+            /** Client Name */
+            client_name?: string | null;
+            /** Kind */
+            kind: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "high" | "medium" | "low";
+            /** Domain */
+            domain: string;
+            /** Detail */
+            detail: string;
+        };
         /** TimeseriesPoint */
         TimeseriesPoint: {
             /** Ts */
@@ -808,6 +953,8 @@ export interface components {
             name: string;
             /** Count */
             count: number;
+            /** Label */
+            label?: string | null;
         };
         /** UpdateBlocklistRequest */
         UpdateBlocklistRequest: {
@@ -815,6 +962,11 @@ export interface components {
             enabled?: boolean | null;
             /** Name */
             name?: string | null;
+        };
+        /** UpdateCategoriesRequest */
+        UpdateCategoriesRequest: {
+            /** Enabled */
+            enabled: string[];
         };
         /** UpdateClientProfileRequest */
         UpdateClientProfileRequest: {
@@ -831,6 +983,7 @@ export interface components {
             clear_blocking_mode: boolean;
             /** Extra Lists */
             extra_lists?: number[] | null;
+            policy?: components["schemas"]["DevicePolicyModel"] | null;
             /** Pause Minutes */
             pause_minutes?: number | null;
             /**
@@ -1535,6 +1688,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_devices_api_devices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceItem"][];
+                };
+            };
+        };
+    };
+    list_categories_api_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryItem"][];
+                };
+            };
+        };
+    };
+    update_categories_api_categories_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategoriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_threats_api_threats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreatItem"][];
+                };
+            };
+        };
+    };
+    clear_threats_api_threats_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
                 };
             };
         };

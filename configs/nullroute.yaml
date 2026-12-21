@@ -12,7 +12,7 @@ upstreams:
   timeout_ms: 2500
   servers:
     - "tls://1.1.1.1:853"
-    - "https://dns.quad9.net/dns-query"
+    - "https://9.9.9.9/dns-query"     # IP address: no DNS lookup needed to reach it
     - "udp://127.0.0.1:5335"      # local Unbound
 
 blocking:
@@ -27,7 +27,7 @@ cache:
   optimistic_ttl: 30
 
 telemetry:
-  privacy: "anonymized"           # full | anonymized | counters
+  privacy: "full"                 # full (device IPs) | anonymized (/24) | counters
   retention_days: 7
 
 storage:
@@ -37,6 +37,9 @@ storage:
 api:
   listen: "127.0.0.1:8080"
   metrics: "127.0.0.1:9090"
+
+gateway:
+  enabled: false                  # Linux gateway only; scripts/setup_gateway.sh turns it on
 
 runtime:
   use_uvloop: true

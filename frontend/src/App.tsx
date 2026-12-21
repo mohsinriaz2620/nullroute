@@ -4,6 +4,7 @@ import { setUnauthorizedHandler } from "@/api/client";
 import { useAuthStatus } from "@/api/hooks";
 import { AppShell } from "@/components/layout/AppShell";
 import { ClientsPage } from "@/pages/ClientsPage";
+import { ControlsPage } from "@/pages/ControlsPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { DiagnosticsPage } from "@/pages/DiagnosticsPage";
 import { ListsPage } from "@/pages/ListsPage";
@@ -11,6 +12,7 @@ import { LoginPage } from "@/pages/LoginPage";
 import { LogsPage } from "@/pages/LogsPage";
 import { RulesPage } from "@/pages/RulesPage";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { ThreatsPage } from "@/pages/ThreatsPage";
 
 function ProtectedRoutes() {
   const { data, isLoading } = useAuthStatus();
@@ -43,6 +45,8 @@ export function App() {
         <Route path="/rules" element={<RulesPage />} />
         <Route path="/lists" element={<ListsPage />} />
         <Route path="/clients" element={<ClientsPage />} />
+        <Route path="/controls" element={<ControlsPage />} />
+        <Route path="/threats" element={<ThreatsPage />} />
         <Route path="/diagnostics" element={<DiagnosticsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>

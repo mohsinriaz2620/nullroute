@@ -52,7 +52,7 @@ export function LiveFeed() {
                   <span className="truncate font-semibold text-[var(--fg)]">{ev.qname}</span>
                 </div>
                 <div className="mt-0.5 text-[10px] text-[var(--fg-muted)]">
-                  {formatTime(ev.ts)} :: {ev.client_ip} [{ev.transport.toUpperCase()}]
+                  {formatTime(ev.ts)} :: {ev.client_name ? `${ev.client_name} (${ev.client_ip})` : ev.client_ip} [{ev.transport.toUpperCase()}]
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2.5">

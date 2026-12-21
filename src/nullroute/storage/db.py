@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -40,6 +41,9 @@ class Database:
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[aiosqlite.Connection]:
         conn = self.conn
+        # The connection is shared: wait for another task's open write to commit first.
+        while conn.in_transaction:  # noqa: ASYNC110
+            await asyncio.sleep(0.005)
         await conn.execute("BEGIN")
         try:
             yield conn

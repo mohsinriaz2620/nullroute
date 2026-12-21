@@ -1,0 +1,32 @@
+# Laptop / lab demo: real DNS port, so Chrome and other devices can use it.
+# Port 53 is open to your network. The dashboard is reachable from this computer only.
+listen:
+  udp_tcp: "0.0.0.0:53"
+  dot: null
+  doh: null
+
+upstreams:
+  strategy: "failover"
+  timeout_ms: 2500
+  servers:                        # if your campus blocks these, use the router's IP instead
+    - "udp://1.1.1.1:53"
+    - "udp://8.8.8.8:53"
+
+blocking:
+  mode: "null"
+  ttl: 2                          # short, so block/unblock shows up quickly in a demo
+
+telemetry:
+  privacy: "full"
+  retention_days: 7
+
+storage:
+  db_path: "data/nullroute.local.db"
+  blocklist_dir: "data/blocklists"
+
+api:
+  listen: "127.0.0.1:8080"
+  metrics: "127.0.0.1:9090"
+
+runtime:
+  use_uvloop: false

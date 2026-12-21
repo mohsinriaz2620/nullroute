@@ -72,11 +72,18 @@ class StorageConfig(BaseModel):
     db_path: str = "data/nullroute.db"
     blocklist_dir: str = "data/blocklists"
     blocklists_config: str = "configs/blocklists.yaml"
+    blocklist_refresh_hours: int = Field(default=24, ge=0, le=720)  # 0 disables auto-sync
 
 
 class ApiConfig(BaseModel):
     listen: str = "127.0.0.1:8080"
     metrics: str | None = "127.0.0.1:9090"
+
+
+class GatewayConfig(BaseModel):
+    """Linux only: drive the nftables sets from deploy/firewall/nftables-gateway.conf."""
+
+    enabled: bool = False
 
 
 class RuntimeConfig(BaseModel):
@@ -92,4 +99,5 @@ class NullRouteConfig(BaseModel):
     telemetry: TelemetryConfig = Field(default_factory=TelemetryConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
     api: ApiConfig = Field(default_factory=ApiConfig)
+    gateway: GatewayConfig = Field(default_factory=GatewayConfig)
     runtime: RuntimeConfig = Field(default_factory=RuntimeConfig)

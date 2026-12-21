@@ -6,6 +6,8 @@ import ipaddress
 import time
 from dataclasses import dataclass, field
 
+from nullroute.profiles.policy import DevicePolicy
+
 type IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
 type IPAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
 
@@ -18,6 +20,7 @@ class ClientProfile:
     blocking_mode: str | None = None  # None means inherit global default
     extra_lists: tuple[int, ...] = ()
     paused_until: float | None = None  # Unix timestamp (time.time())
+    policy: DevicePolicy = field(default_factory=DevicePolicy)
 
     def is_paused(self, now: float | None = None) -> bool:
         if self.paused_until is None:
@@ -46,6 +49,9 @@ class ProfileMatcher:
         v4.sort(key=lambda p: p.network.prefixlen, reverse=True)
         v6.sort(key=lambda p: p.network.prefixlen, reverse=True)
         self._compiled = _CompiledProfiles(v4=v4, v6=v6)
+
+    def all(self) -> list[ClientProfile]:
+        return [*self._compiled.v4, *self._compiled.v6]
 
     def match(self, ip: IPAddress | str) -> ClientProfile | None:
         addr = ipaddress.ip_address(ip) if isinstance(ip, str) else ip

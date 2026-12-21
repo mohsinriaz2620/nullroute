@@ -34,7 +34,9 @@ async def list_logs(
         client=client,
     )
     return LogsPageResponse(
-        items=[QueryLogItem(**row) for row in items],
+        items=[
+            QueryLogItem(**row, client_name=nullroute.device_name(row["client_ip"])) for row in items
+        ],
         total=total,
         page=page,
         page_size=page_size,

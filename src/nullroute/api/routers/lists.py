@@ -99,23 +99,7 @@ async def sync_blocklists(
     nullroute: NullRouteApp = Depends(get_nullroute_app),
     _session: SessionInfo = Depends(get_current_session),
 ) -> SyncListsResponse:
-    sources = await nullroute.lists_repo.list_sources()
-    synced = 0
-    failed = 0
-    for rec in sources:
-        if not rec.enabled:
-            continue
-        res = await nullroute.blocklist_loader.download_source(rec.to_loader_source())
-        if res.success:
-            synced += 1
-            await nullroute.lists_repo.update_sync_state(
-                rec.id, etag=res.etag, last_modified=res.last_modified, last_error=None
-            )
-        else:
-            failed += 1
-            await nullroute.lists_repo.update_sync_state(rec.id, last_error=res.error)
-
-    await nullroute.reload_rules_and_profiles()
+    synced, failed = await nullroute.sync_blocklists()
     return SyncListsResponse(
         synced=synced,
         failed=failed,

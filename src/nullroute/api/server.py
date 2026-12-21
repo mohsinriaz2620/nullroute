@@ -17,6 +17,7 @@ from nullroute.api.middleware import SecurityHeadersMiddleware
 from nullroute.api.ratelimit import LoginRateLimiter
 from nullroute.api.routers import (
     clients,
+    controls,
     diagnostics,
     lists,
     logs,
@@ -52,6 +53,7 @@ def create_api_app(nullroute: NullRouteApp, *, static_dir: Path | None = None) -
     app.include_router(rules.router)
     app.include_router(lists.router)
     app.include_router(clients.router)
+    app.include_router(controls.router)
     app.include_router(settings.router)
     app.include_router(pause.router)
     app.include_router(diagnostics.router)
